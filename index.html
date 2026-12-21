@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="kk" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FlashCards Pro — 60 FPS</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('flashcards_theme');
+        var theme = (saved === 'light' || saved === 'dark') ? saved : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+
+  <!-- ==================== ОҢ ЖАҚ ТӨБЕДЕГІ ТҰРАҚТЫ ПАНЕЛЬ ==================== -->
+  <div class="top-controls">
+    <!-- 1. Күн / Түн батырмасы -->
+    <button id="theme-toggle-btn" type="button" class="ctrl-circle-btn" aria-label="Күн және түн режимін ауыстыру" title="Black / Жарық режим">
+      <svg id="icon-sun" class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+      </svg>
+      <svg id="icon-moon" class="ctrl-icon is-hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+      </svg>
+    </button>
+
+    <!-- 2. Файл батырмасы және ашылмалы мәзір -->
+    <div class="data-menu-wrapper" id="data-menu-wrapper">
+      <button id="data-menu-btn" type="button" class="ctrl-circle-btn" aria-label="Файл мәзірі" aria-expanded="false" aria-haspopup="true" title="Экспорт / Импорт">
+        <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="9" y1="15" x2="15" y2="15"></line>
+        </svg>
+      </button>
+
+      <div id="data-menu-dropdown" class="dropdown-menu is-hidden" role="menu">
+        <button id="btn-export-json" type="button" class="dropdown-item" role="menuitem">
+          <span class="dropdown-icon dropdown-icon--emerald">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+          </span>
+          <span class="dropdown-text">
+            <span class="dropdown-title">Экспорт (JSON)</span>
+            <span class="dropdown-sub">Суреттермен бірге сақтау</span>
+          </span>
+        </button>
+
+        <button id="btn-import-json" type="button" class="dropdown-item" role="menuitem">
+          <span class="dropdown-icon dropdown-icon--indigo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </span>
+          <span class="dropdown-text">
+            <span class="dropdown-title">Импорт (JSON)</span>
+            <span class="dropdown-sub">Файлдан қалпына келтіру</span>
+          </span>
+        </button>
+
+        <div id="menu-clear-divider" class="dropdown-divider is-hidden"></div>
+
+        <button id="btn-clear-all" type="button" class="dropdown-item dropdown-item--danger is-hidden" role="menuitem">
+          <span class="dropdown-icon dropdown-icon--rose">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6"></polyline>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+              <path d="M10 11v6M14 11v6"></path>
+              <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+            </svg>
+          </span>
+          <span class="dropdown-text">
+            <span class="dropdown-title">Барлығын өшіру</span>
+          </span>
+        </button>
+      </div>
+
+      <input id="import-file-input" type="file" accept=".json,application/json" class="is-hidden" />
+    </div>
+
+    <!-- 3. 3 шарикті шеңбер (tri-orbit) -->
+    <div id="main-orbit" class="tri-orbit" role="button" tabindex="0" aria-label="Беттер индикаторы. Баптау үшін басып тұрыңыз" title="Келесі бет (ұзақ басу — баптау)">
+      <span class="tri-dot" data-dot="0"></span>
+      <span class="tri-dot" data-dot="1"></span>
+      <span class="tri-dot" data-dot="2"></span>
+    </div>
+  </div>
+
+  <!-- ==================== 3 БЕТТІК ШЕКСІЗ НАТИВТІ SCROLL SNAP ==================== -->
+  <main id="scroller" class="scroller">
+
+    <!-- ==================== 0-БЕТ: ҚОСУ (ЖАСЫЛ) ==================== -->
+    <section id="page-add" class="page" aria-label="Қосу">
+      <div class="page-inner page-inner--standard">
+        <header class="page-header">
+          <span class="page-badge page-badge--green"></span>
+          <h1 class="page-title">Қосу</h1>
+        </header>
+
+        <div class="panel add-panel">
+          <div class="format-banner">
+            <div class="format-banner-title">Жаппай карточка қосу форматы</div>
+            <div class="format-codes">
+              <code>Сұрақ [SrQjB] Жауап</code>
+              <code>Сұрақ [SrQjB] Жауап [TsNdRm] Түсіндірме</code>
+            </div>
+          </div>
+
+          <!-- Пән және Тақырып -->
+          <div class="add-meta-grid">
+            <div class="field-group">
+              <label class="field-label" for="input-subject">
+                <svg class="label-icon label-icon--indigo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+                <span>Пән</span>
+              </label>
+              <div class="input-combo">
+                <input id="input-subject" class="field-input" type="text" list="subject-suggestions" placeholder="Жаңа пән жазыңыз..." autocomplete="off" />
+                <select id="select-existing-subject" class="field-select field-select--compact" title="Бар пәндерден таңдау" aria-label="Бар пәндерден таңдау">
+                  <option value="">Таңдау...</option>
+                </select>
+              </div>
+              <datalist id="subject-suggestions"></datalist>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="input-topic">
+                <svg class="label-icon label-icon--emerald" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                  <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                </svg>
+                <span>Тақырып</span>
+              </label>
+              <div class="input-combo">
+                <input id="input-topic" class="field-input" type="text" list="topic-suggestions" placeholder="Жаңа тақырып жазыңыз..." autocomplete="off" />
+                <select id="select-existing-topic" class="field-select field-select--compact" title="Бар тақырыптардан таңдау" aria-label="Бар тақырыптардан таңдау">
+                  <option value="">Таңдау...</option>
+                </select>
+              </div>
+              <datalist id="topic-suggestions"></datalist>
+            </div>
+          </div>
+
+          <!-- Мәтін өрісі және жылдам батырмалар -->
+          <div class="bulk-section">
+            <div class="bulk-toolbar">
+              <label class="field-label" for="bulk-input">Сұрақтар тізімі</label>
+              <div class="bulk-quick-actions">
+                <button id="btn-fill-example" type="button" class="chip-btn chip-btn--indigo">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path>
+                  </svg>
+                  <span>Мысал толтыру</span>
+                </button>
+                <button id="btn-insert-row" type="button" class="chip-btn chip-btn--emerald">
+                  <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="12" y1="5" x2="12" y2="19"></line>
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                  </svg>
+                  <span>Дайын қатар</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Тірі валидация жолағы -->
+            <div id="bulk-validation-bar" class="validation-bar validation-bar--ok" role="status" aria-live="polite">
+              <span class="validation-dot"></span>
+              <span id="bulk-validation-text">Қате енгізу жоқ</span>
+            </div>
+
+            <textarea id="bulk-input" class="bulk-textarea" rows="8"
+              placeholder="Сұрақ [SrQjB] Жауап&#10;Сұрақ [SrQjB] Жауап [TsNdRm] Түсіндірме&#10;Сурет қосу үшін осы өрісте Ctrl+V басыңыз"></textarea>
+
+            <!-- Қойылған уақытша суреттер превьюі -->
+            <div id="bulk-images-preview" class="bulk-images-preview is-hidden"></div>
+          </div>
+
+          <div class="add-footer">
+            <span class="db-badge">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <ellipse cx="12" cy="5" rx="9" ry="3"></ellipse>
+                <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"></path>
+                <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"></path>
+              </svg>
+              <span>IndexedDB · Оффлайн</span>
+            </span>
+            <button id="btn-save-bulk" type="button" class="btn btn--primary">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Тізімге қосу</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 1-БЕТ: ТІЗІМ (САРЫ, ӘДЕПКІ БЕТ) ==================== -->
+    <section id="page-list" class="page" aria-label="Тізім">
+      <div class="page-inner page-inner--standard">
+        <header class="page-header">
+          <span class="page-badge page-badge--yellow"></span>
+          <h1 class="page-title">Тізім</h1>
+          <span id="list-count-pill" class="count-pill">0</span>
+        </header>
+
+        <!-- Сүзгі және сұрыптау панелі -->
+        <div class="panel filter-panel">
+          <div class="filter-grid">
+            <!-- Пән сүзгісі -->
+            <div class="select-wrap">
+              <svg class="select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+              </svg>
+              <select id="filter-subject" class="field-select field-select--with-icon" title="Пән бойынша сүзгі" aria-label="Пән бойынша сүзгі">
+                <option value="__ALL__">Барлық пән</option>
+              </select>
+            </div>
+
+            <!-- Тақырып сүзгісі -->
+            <div class="select-wrap">
+              <svg class="select-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                <line x1="7" y1="7" x2="7.01" y2="7"></line>
+              </svg>
+              <select id="filter-topic" class="field-select field-select--with-icon" title="Тақырып бойынша сүзгі" aria-label="Тақырып бойынша сүзгі">
+                <option value="__ALL__">Барлық тақырып</option>
+              </select>
+            </div>
+
+            <!-- Сұрыптау + Араластыру + Қате бойынша кему -->
+            <div class="sort-controls-row">
+              <div class="select-wrap select-wrap--grow">
+                <svg class="select-icon select-icon--accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="4" y1="6" x2="14" y2="6"></line>
+                  <line x1="4" y1="12" x2="11" y2="12"></line>
+                  <line x1="4" y1="18" x2="8" y2="18"></line>
+                  <polyline points="15 15 18 18 21 15"></polyline>
+                  <line x1="18" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <select id="sort-select" class="field-select field-select--with-icon" title="Карточкалар реттілігі" aria-label="Карточкалар реттілігі">
+                  <option value="default">Ретімен (#1 → ...)</option>
+                  <option value="random">Аралас (Рандом)</option>
+                  <option value="mistakes-desc">Қателік: Кему</option>
+                  <option value="mistakes-asc">Қателік: Өсу</option>
+                  <option value="reviews-asc">Өтілген саны: Аз</option>
+                  <option value="reviews-desc">Өтілген саны: Көп</option>
+                </select>
+              </div>
+
+              <button id="btn-sort-shuffle" type="button" class="icon-square-btn" title="Араластыру (Рандом)" aria-label="Тізімді кездейсоқ араластыру">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="16 3 21 3 21 8"></polyline>
+                  <line x1="4" y1="20" x2="21" y2="3"></line>
+                  <polyline points="21 16 21 21 16 21"></polyline>
+                  <line x1="15" y1="15" x2="21" y2="21"></line>
+                  <line x1="4" y1="4" x2="9" y2="9"></line>
+                </svg>
+              </button>
+
+              <button id="btn-sort-mistakes-desc" type="button" class="icon-square-btn icon-square-btn--mistakes" title="Қате бойынша кему" aria-label="Қате бойынша кему сұрыптауы">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-bottom-row">
+            <span class="shown-count-text">
+              Көрсетілді: <strong id="filtered-count-badge">0</strong>
+            </span>
+            <button id="btn-start-study-inline" type="button" class="btn btn--contrast btn--sm">
+              <span>Жаттығуды бастау</span>
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Нұсқаулық жолы -->
+        <div class="list-hints-row">
+          <span>Флешкарта дәл осы тізім ретімен басталады</span>
+          <span class="hint-sep">•</span>
+          <span>Ұяшықта <kbd>Ctrl+V</kbd> сурет қою</span>
+          <span class="hint-sep">•</span>
+          <span>2 рет басу — өңдеу</span>
+        </div>
+
+        <!-- Карточкалар тізімі -->
+        <div id="cards-list" class="cards-list"></div>
+
+        <!-- Бос күй -->
+        <div id="empty-state" class="empty-card is-hidden">
+          <div class="empty-icon-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"></polygon>
+              <polyline points="2 17 12 22 22 17"></polyline>
+              <polyline points="2 12 12 17 22 12"></polyline>
+            </svg>
+          </div>
+          <h3 id="empty-state-title" class="empty-title">Әзірге карточкалар жоқ</h3>
+          <p id="empty-state-desc" class="empty-desc">
+            Жаңа сұрақтар қосу үшін солға свайп жасаңыз немесе дайын JSON файлын импорттаңыз.
+          </p>
+          <div class="empty-actions">
+            <button id="btn-empty-add" type="button" class="btn btn--primary">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+              <span>Карточка қосу</span>
+            </button>
+            <button id="btn-empty-import" type="button" class="btn btn--secondary">
+              <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>JSON импорттау</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2-БЕТ: ЖАТТЫҒУ (ФИОЛЕТОВЫЙ, 100dvh) ==================== -->
+    <section id="page-study" class="page page--study" aria-label="Жаттығу">
+      <div class="page-inner page-inner--study">
+        <header class="page-header page-header--study">
+          <button id="study-back-btn" type="button" class="back-circle-btn" aria-label="Тізімге қайту және сессияны нөлдеу" title="Тізімге қайту">
+            <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+          </button>
+          <span class="page-badge page-badge--purple"></span>
+          <h1 class="page-title">Жаттығу</h1>
+        </header>
+
+        <!-- Жаттығуға карточка жоқ -->
+        <div id="study-empty" class="study-empty-wrap is-hidden">
+          <div class="empty-card">
+            <div class="empty-icon-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"></path>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"></path>
+              </svg>
+            </div>
+            <h3 class="empty-title">Таңдалған тізімде карточка жоқ</h3>
+            <p class="empty-desc">Алдымен карточка қосыңыз немесе тізім сүзгісін өзгертіңіз.</p>
+            <div class="empty-actions">
+              <button id="btn-study-empty-list" type="button" class="btn btn--secondary">Тізімге оралу</button>
+              <button id="btn-study-empty-add" type="button" class="btn btn--primary">+ Карточка қосу</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Белсенді жаттығу аймағы -->
+        <div id="study-active" class="study-active">
+          <!-- Ықшам режим панелі -->
+          <div class="panel study-mode-panel">
+            <div class="study-mode-top">
+              <div id="study-context-info" class="study-context-info"></div>
+              <div class="segmented-control">
+                <button id="mode-btn-all" type="button" class="seg-btn is-active">Барлығы</button>
+                <button id="mode-btn-20" type="button" class="seg-btn">20-лық</button>
+              </div>
+            </div>
+
+            <div id="rounds-selector-wrap" class="rounds-wrap is-hidden">
+              <div class="rounds-label">Раунд таңдау (келесіге автоматты өтпейді):</div>
+              <div id="rounds-buttons" class="rounds-buttons"></div>
+            </div>
+          </div>
+
+          <!-- Прогресс жолағы -->
+          <div class="study-progress-block">
+            <div class="study-progress-meta">
+              <div class="study-progress-left">
+                <span id="study-progress-text" class="progress-counter">1 / 1</span>
+                <span id="study-list-number" class="pill pill--indigo">#1</span>
+              </div>
+              <div class="study-progress-right">
+                <span id="study-card-mistakes" class="pill pill--rose">Қате: 0</span>
+                <span id="study-card-reviews" class="pill pill--emerald">Өтілді: 0</span>
+              </div>
+            </div>
+            <div class="progress-track">
+              <div id="study-progress-bar" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Раунд аяқталды экраны -->
+          <div id="study-completed-box" class="panel study-completed-box is-hidden">
+            <div class="completed-inner">
+              <div class="completed-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path>
+                  <line x1="4" y1="22" x2="4" y2="15"></line>
+                </svg>
+              </div>
+              <h3 id="completed-title" class="completed-title">1-раунд аяқталды!</h3>
+              <p id="completed-subtitle" class="completed-subtitle">
+                Осы раундты қалағаныңызша қайта өтіңіз немесе жоғарыдан басқа раунд таңдаңыз.
+              </p>
+              <div class="completed-stats">
+                <div class="stat-box stat-box--emerald">
+                  <div class="stat-label">Білемін</div>
+                  <div id="completed-known-count" class="stat-val">0</div>
+                </div>
+                <div class="stat-box stat-box--rose">
+                  <div class="stat-label">Білмеймін</div>
+                  <div id="completed-unknown-count" class="stat-val">0</div>
+                </div>
+              </div>
+              <button id="btn-restart-round" type="button" class="btn btn--primary">
+                <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+                <span id="restart-round-label">Осы раундты қайта өту</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Негізгі Флешкарта + Басқару батырмалары -->
+          <div id="flashcard-wrapper" class="flashcard-wrapper">
+            <div id="flashcard-box" class="flashcard-box card-scene" role="button" tabindex="0" aria-label="Карточканы аудару">
+              <div class="flashcard-top">
+                <div class="flashcard-badges">
+                  <span id="card-side-badge" class="side-badge side-badge--question">Сұрақ</span>
+                  <span id="study-card-tags" class="card-tags-pill is-hidden"></span>
+                </div>
+                <div class="flashcard-kb-hints">
+                  <kbd>Ctrl+V</kbd>
+                  <kbd class="hide-mobile">Space</kbd>
+                </div>
+              </div>
+
+              <!-- Тек осы ішкі аймақ тігінен скроллданады -->
+              <div id="card-content-area" class="card-content-area">
+                <div class="card-content-inner">
+                  <p id="card-text-display"
+                     contenteditable="false"
+                     title="Мәтінді өзгерту үшін 3 рет басыңыз"
+                     class="card-text-display no-swipe"></p>
+
+                  <div id="card-image-display" class="card-image-display is-hidden">
+                    <div class="img-thumb-frame">
+                      <img id="card-img-element" src="" alt="Карточка суреті" title="Үлкейту үшін басыңыз" class="study-img" />
+                      <button id="btn-remove-study-image" type="button" class="img-del-btn" aria-label="Суретті өшіру" title="Суретті өшіру">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <line x1="18" y1="6" x2="6" y2="18"></line>
+                          <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flashcard-bottom">
+                <span id="card-hint-footer">Жауабын көру үшін түртіңіз</span>
+                <span class="hint-sep">•</span>
+                <span>3 рет басып өзгерту</span>
+              </div>
+            </div>
+
+            <!-- Төменгі басқару батырмалары -->
+            <div class="study-actions">
+              <button id="btn-study-prev" type="button" class="study-nav-btn" aria-label="Алдыңғы карточка" title="Алдыңғы (←)">
+                <svg class="btn-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="19" y1="12" x2="5" y2="12"></line>
+                  <polyline points="12 19 5 12 12 5"></polyline>
+                </svg>
+              </button>
+
+              <button id="btn-study-unknown" type="button" class="study-answer-btn study-answer-btn--rose" title="Білмеймін (+1 қате, перне: 1)">
+                <svg class="btn-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+                <span>Білмеймін</span>
+              </button>
+
+              <button id="btn-study-known" type="button" class="study-answer-btn study-answer-btn--emerald" title="Білемін (перне: 2)">
+                <svg class="btn-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+                <span>Білемін</span>
+              </button>
+
+              <button id="btn-study-next" type="button" class="study-nav-btn" aria-label="Келесі карточка" title="Келесі (→)">
+                <svg class="btn-svg-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                  <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 1. КАРТОЧКАНЫ ТОЛЫҚ КӨРУ / ӨҢДЕУ МОДАЛЫ (+) ==================== -->
+  <div id="card-detail-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title" aria-hidden="true">
+    <div class="modal-card modal-card--wide">
+      <div class="modal-header">
+        <div class="detail-modal-head-info">
+          <h2 id="detail-modal-title" class="modal-title">Карточка мәліметі</h2>
+          <div id="detail-modal-meta" class="detail-modal-meta"></div>
+        </div>
+        <button id="detail-modal-close" type="button" class="modal-close" aria-label="Жабу">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-scroll-body">
+        <!-- Сұрақ -->
+        <div id="detail-section-question" class="detail-section" tabindex="0" data-modal-section="question">
+          <div class="detail-section-head">
+            <span class="cell-label cell-label--indigo">Сұрақ</span>
+            <span class="cell-hint">2x өңдеу · Ctrl+V сурет (1 сурет)</span>
+          </div>
+          <div id="detail-question-text" class="editable-text" contenteditable="false" data-detail-field="question" title="Өзгерту үшін 2 рет басыңыз"></div>
+          <div id="detail-question-image-wrap" class="detail-images-wrap"></div>
+        </div>
+
+        <!-- Жауап -->
+        <div id="detail-section-answer" class="detail-section" tabindex="0" data-modal-section="answer">
+          <div class="detail-section-head">
+            <span class="cell-label cell-label--emerald">Жауап</span>
+            <span class="cell-hint">2x өңдеу · Ctrl+V сурет (1 сурет)</span>
+          </div>
+          <div id="detail-answer-text" class="editable-text" contenteditable="false" data-detail-field="answer" title="Өзгерту үшін 2 рет басыңыз"></div>
+          <div id="detail-answer-image-wrap" class="detail-images-wrap"></div>
+        </div>
+
+        <!-- Түсіндірме -->
+        <div id="detail-section-explanation" class="detail-section" tabindex="0" data-modal-section="explanation">
+          <div class="detail-section-head">
+            <span class="cell-label cell-label--amber">Түсіндірме</span>
+            <span class="cell-hint">2x өңдеу · Ctrl+V бірнеше сурет қосу</span>
+          </div>
+          <div id="detail-explanation-text" class="editable-text" contenteditable="false" data-detail-field="explanation" title="Өзгерту үшін 2 рет басыңыз"></div>
+          <div id="detail-explanation-images-wrap" class="detail-images-wrap detail-images-wrap--multi"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. ТОЛЫҚ ЭКРАНДЫ ТҮСІНДІРМЕ БЕТІ ==================== -->
+  <div id="explanation-overlay" class="explanation-overlay is-hidden" role="dialog" aria-modal="true" aria-label="Түсіндірме" aria-hidden="true">
+    <div class="explanation-top">
+      <button id="explanation-close-btn" type="button" class="ctrl-circle-btn" aria-label="Түсіндірмені жабу" title="Жабу (Esc)">
+        <svg class="ctrl-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+
+    <div id="explanation-scroll-body" class="explanation-body">
+      <div class="explanation-content">
+        <div id="explanation-text" class="explanation-text"></div>
+        <div id="explanation-images" class="explanation-images"></div>
+      </div>
+    </div>
+
+    <div class="explanation-footer">
+      <button id="explanation-prev-btn" type="button" class="btn btn--secondary explanation-nav-btn">
+        <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span>Артқа</span>
+      </button>
+      <button id="explanation-next-btn" type="button" class="btn btn--primary explanation-nav-btn">
+        <span>Алға</span>
+        <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. ШЕҢБЕР БАПТАУЫ МОДАЛЫ ==================== -->
+  <div id="orbit-settings-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="orbit-modal-title" aria-hidden="true">
+    <div class="modal-card modal-card--sm">
+      <div class="modal-header">
+        <h2 id="orbit-modal-title" class="modal-title">Шеңбер баптауы</h2>
+        <button id="orbit-modal-close" type="button" class="modal-close" aria-label="Жабу">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="preview-box">
+        <div id="preview-orbit" class="tri-orbit" role="button" tabindex="0" aria-label="Алдын ала қарау шеңбері">
+          <span class="tri-dot" data-dot="0"></span>
+          <span class="tri-dot" data-dot="1"></span>
+          <span class="tri-dot" data-dot="2"></span>
+        </div>
+        <span class="preview-caption">Ауыстырып көру үшін шеңберді түртіңіз</span>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <label for="dot-size-range">Шариктер өлшемі</label>
+          <span id="dot-size-val" class="slider-val">7.0 px</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-edge">Мин</span>
+          <input id="dot-size-range" class="range-input" type="range" min="4" max="11" step="0.2" value="7" />
+          <span class="slider-edge slider-edge--right">Макс</span>
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-head">
+          <label for="glow-range">Жану</label>
+          <span id="glow-val" class="slider-val">45%</span>
+        </div>
+        <div class="slider-row">
+          <span class="slider-edge">0%</span>
+          <input id="glow-range" class="range-input" type="range" min="0" max="100" step="1" value="45" />
+          <span class="slider-edge slider-edge--right">100%</span>
+        </div>
+      </div>
+
+      <div class="modal-footer-grid">
+        <button id="orbit-reset-btn" type="button" class="btn btn--secondary btn--sm">Бастапқы</button>
+        <button id="orbit-done-btn" type="button" class="btn btn--purple btn--sm">Дайын</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4. БАРЛЫҒЫН ӨШІРУДІ РАСТАУ МОДАЛЫ ==================== -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" aria-hidden="true">
+    <div class="modal-card modal-card--sm">
+      <div class="modal-alert-icon modal-alert-icon--rose">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h3 id="confirm-modal-title" class="modal-title">Барлығын өшіру керек пе?</h3>
+      <p class="modal-desc">IndexedDB базасындағы барлық карточкалар мен суреттер біржола жойылады.</p>
+      <div class="modal-actions-end">
+        <button id="confirm-cancel-btn" type="button" class="btn btn--secondary btn--sm">Бас тарту</button>
+        <button id="confirm-ok-btn" type="button" class="btn btn--danger btn--sm">Иә, өшіру</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 5. ИМПОРТ РЕЖИМІН ТАҢДАУ МОДАЛЫ ==================== -->
+  <div id="import-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="import-modal-title" aria-hidden="true">
+    <div class="modal-card modal-card--md">
+      <div class="import-modal-head">
+        <div class="modal-alert-icon modal-alert-icon--indigo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="17 8 12 3 7 8"></polyline>
+            <line x1="12" y1="3" x2="12" y2="15"></line>
+          </svg>
+        </div>
+        <div>
+          <h3 id="import-modal-title" class="modal-title">JSON файлын импорттау</h3>
+          <p id="import-preview-text" class="modal-sub"></p>
+        </div>
+      </div>
+      <p class="modal-desc">
+        Қазіргі деректерді сақтап, жаңаларын қосып импорттағыңыз келе ме, әлде барлығын осы файлмен толық алмастырасыз ба?
+      </p>
+      <div class="modal-actions-stack">
+        <button id="import-cancel-btn" type="button" class="btn btn--secondary btn--sm">Бас тарту</button>
+        <button id="import-merge-btn" type="button" class="btn btn--primary btn--sm">Қосып импорттау</button>
+        <button id="import-replace-btn" type="button" class="btn btn--danger btn--sm">Толық алмастыру</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 6. СУРЕТТІ ҮЛКЕЙТІП КӨРУ МОДАЛЫ ==================== -->
+  <div id="image-modal" class="modal-backdrop modal-backdrop--dark" role="dialog" aria-modal="true" aria-label="Үлкейтілген сурет" aria-hidden="true">
+    <div class="image-zoom-box">
+      <img id="modal-img-src" src="" alt="Үлкейтілген сурет" class="image-zoom-img" />
+      <button id="image-modal-close" type="button" class="image-zoom-close" aria-label="Жабу">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"></line>
+          <line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 7. TOAST КОНТЕЙНЕРІ ==================== -->
+  <div id="toast-container" class="toast-container" aria-live="polite" role="status"></div>
+
+  <script src="./script.js" defer></script>
+</body>
+</html>
